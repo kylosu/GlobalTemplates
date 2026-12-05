@@ -18,6 +18,9 @@ public class DiagnosticBatch : Batch
         new PlannedCase("diag.unmet-assertion", Levels.Diagnostic, Results.Fail),
         new PlannedCase("diag.dependent-skip", Levels.Diagnostic, Results.Skip),
         new PlannedCase("diag.optional-unavailable", Levels.Diagnostic, Results.Skip),
+        new PlannedCase("diag.needs-met", Levels.Diagnostic, Results.Pass, Needs.Packages("ludeon.rimworld")),
+        new PlannedCase("diag.needs-unmet", Levels.Diagnostic, Results.Skip, Needs.Packages("rimworlddevtests.absent-optional")),
+        new PlannedCase("diag.needs-guard", Levels.Diagnostic, Results.Pass),
         new PlannedCase("diag.missing-required-def", Levels.Diagnostic, Results.Error),
         new PlannedCase("diag.timeout", Levels.Diagnostic, Results.Error),
         new PlannedCase("diag.refuse-unrelated-colony", Levels.Diagnostic, Results.Pass),
@@ -47,6 +50,16 @@ public class DiagnosticBatch : Batch
         var optional = ctx.Begin("diag.optional-unavailable");
         if (!ModsConfig.IsActive("rimworlddevtests.absent-optional")) optional.NotApplicable("optional content not loaded: rimworlddevtests.absent-optional");
         else optional.Fail("an optional mod that should not exist is active");
+
+        // Needs: a met need runs the case, an unmet one is a not-applicable skip, and starting an unmet case without the guard throws.
+        if (ctx.Applies("diag.needs-met")) ctx.Begin("diag.needs-met").Pass();
+        string thrown = null;
+        try { ctx.Begin("diag.needs-unmet"); }
+        catch (System.InvalidOperationException ex) { thrown = ex.Message; }
+        bool skipped = !ctx.Applies("diag.needs-unmet");
+        ctx.Begin("diag.needs-guard").Observe("thrown", thrown).Observe("skipped", skipped)
+            .Check(thrown != null && thrown.Contains("ctx.Applies") && skipped && ctx.ResultOf("diag.needs-unmet") == Results.Skip,
+                "an unguarded start of a case with unmet needs did not throw, or the guard did not record the skip");
 
         // A required definition that is missing is an error, never a skip.
         var required = ctx.Begin("diag.missing-required-def").Subject(colonists.FirstOrDefault()).Expect("ThingDef", "RimWorldDevTests_Absent");

@@ -7,7 +7,47 @@ using Verse;
 
 namespace RimWorldDevTests;
 
-public record PlannedCase(string Id, string Level, string ExpectedResult = null);
+public record PlannedCase(string Id, string Level, string ExpectedResult = null)
+{
+    // What the case needs to apply, such as a DLC; null for a case that always applies. Guard its code with ctx.Applies(id).
+    // A separate constructor, so case assemblies built against the three-argument form keep binding.
+    public PlannedCase(string Id, string Level, string ExpectedResult, Needs Needs) : this(Id, Level, ExpectedResult) => this.Needs = Needs;
+
+    public Needs Needs { get; init; }
+}
+
+// What a case needs to apply. A case whose needs are not met in the loaded game is a not-applicable skip, recorded by
+// ctx.Applies with the reason this gives.
+public sealed class Needs
+{
+    private readonly string[] packages;
+    private readonly Func<string> unmet;
+
+    private Needs(string[] packages, Func<string> unmet)
+    {
+        this.packages = packages;
+        this.unmet = unmet;
+    }
+
+    // Every listed mod or DLC must be active, by package id.
+    public static Needs Packages(params string[] packageIds) => new(packageIds, null);
+
+    // Anything else, such as a game setting or the mod's own rule: the check returns why the case does not apply, or null when
+    // it does. It runs when the case starts, in the loaded game.
+    public static Needs When(Func<string> unmet) => new(new string[0], unmet);
+
+    // Why the case does not apply in this game, or null when it does.
+    public string Unmet()
+    {
+        foreach (var id in packages)
+        {
+            if (ModsConfig.IsActive(id)) continue;
+            var name = ModLister.GetModWithIdentifier(id, ignorePostfix: true)?.Name;
+            return name == null ? "needs " + id : $"needs {name} ({id})";
+        }
+        return unmet?.Invoke();
+    }
+}
 
 public static class Levels
 {
@@ -152,9 +192,33 @@ public class BatchContext
     // Used only by diagnostics that exercise cancellation through the same path as the developer menu.
     public void RequestCancel() => CancelRequested = true;
 
+    // The one guard a case's code needs. False, recording nothing, when the run's case filter leaves the case out (the runner
+    // records it as not selected); false, recording a not-applicable skip, when the case's Needs are not met; true otherwise.
+    public bool Applies(string id)
+    {
+        var planned = Planned(id);
+        if (!Selected(id)) return false;
+        var unmet = planned.Needs?.Unmet();
+        if (unmet == null) return true;
+        Start(planned, null).NotApplicable(unmet);
+        return false;
+    }
+
+    // Throws for a case with unmet Needs that has not been through Applies: its code would run against content that is not loaded.
     public CaseScope Begin(string id, string phase = null)
     {
-        var planned = batch.Plan.FirstOrDefault(p => p.Id == id) ?? throw new ArgumentException("Case not in the batch plan: " + id);
+        var planned = Planned(id);
+        if (progress.Case(batch.Id, id) == null && planned.Needs?.Unmet() is string unmet)
+            throw new InvalidOperationException($"Case {id} {unmet}; guard its code with ctx.Applies(\"{id}\")");
+        return Start(planned, phase);
+    }
+
+    private PlannedCase Planned(string id) =>
+        batch.Plan.FirstOrDefault(p => p.Id == id) ?? throw new ArgumentException("Case not in the batch plan: " + id);
+
+    private CaseScope Start(PlannedCase planned, string phase)
+    {
+        string id = planned.Id;
         var existing = progress.Case(batch.Id, id);
         if (existing != null && existing.Result != Results.Running) throw new InvalidOperationException("Case already recorded: " + id);
         var c = existing ?? new CaseRecord
@@ -174,7 +238,7 @@ public class BatchContext
         foreach (var p in prerequisites)
         {
             if (ResultOf(p) == Results.Pass) continue;
-            Begin(id).Blocked($"prerequisite {p} did not pass ({ResultOf(p) ?? "not run"})", p);
+            Start(Planned(id), null).Blocked($"prerequisite {p} did not pass ({ResultOf(p) ?? "not run"})", p);
             return true;
         }
         return false;
