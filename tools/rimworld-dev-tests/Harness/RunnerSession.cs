@@ -89,9 +89,11 @@ internal static class RunnerSession
         }
         File.Delete(RequestPath);
         if (request?.Session != token) return;
+        // Honoured in any state: the launcher checks idleness before sending, and the state can change in the 250 ms since;
+        // a dropped close left the game open with the launcher reporting a failure.
         if (request.Command == "close")
         {
-            if (idle) Root.Shutdown();
+            Root.Shutdown();
             return;
         }
         if (request.Command != "run" || string.IsNullOrEmpty(request.RunId) || Path.GetFileName(request.RunId) != request.RunId) return;

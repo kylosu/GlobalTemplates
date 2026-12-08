@@ -877,11 +877,12 @@ def _run_claimed(config, batch, seed, timeout, startup_timeout, graceful, manife
 def close_session(config):
     try:
         with session_lock(config):
-            if not own_game_open(config):
+            pid = own_game_open(config)
+            if not pid:
                 clear_session(config)
                 print("RimWorld is closed; removed DevTests and stale session files.")
                 return 0
-            _close_session(config)
+            _close_session(config, own_pid=pid)
             print("Closed the runner session and removed DevTests.")
             return 0
     except (OSError, ValueError, RuntimeError) as error:
@@ -889,19 +890,29 @@ def close_session(config):
         return 3
 
 
-def _close_session(config):
-    """Close the idle launcher session; the caller holds session_lock."""
+def _close_session(config, own_pid=None):
+    """Close the launcher session; the caller holds session_lock. Without own_pid the session must be idle at the main menu
+    (another mod's, or one a run replaces). own_pid is this checkout's registered game for close-session, closed in any
+    state (stuck loading, a colony left open, a hung game). A game that has not exited 30 s after the request is killed."""
     status = session_status(config)
-    if not status or time.time() * 1000 - status["heartbeat"] > 10000 or status["state"] != "idle":
-        raise RuntimeError("only an idle launcher session at the main menu can be closed")
-    process = SessionProcess(status["pid"])
+    responsive = bool(status) and time.time() * 1000 - status["heartbeat"] <= 10000
+    if own_pid is None:
+        if not responsive or status["state"] != "idle":
+            raise RuntimeError("only an idle launcher session at the main menu can be closed")
+        own_pid = status["pid"]
+    elif not status or status["pid"] != own_pid:
+        # A --keep-open or --record game has no session; it stays open for the user to close.
+        raise RuntimeError("this mod's RimWorld was not started as a runner session; close it in the game")
+    process = SessionProcess(own_pid)
     try:
-        send_session_request(config, status["session"], "close")
-        deadline = time.monotonic() + 30
-        while process.alive():
-            if time.monotonic() >= deadline:
-                raise RuntimeError("runner did not close; DevTests remains installed")
-            time.sleep(0.1)
+        if responsive:
+            send_session_request(config, status["session"], "close")
+        if not process.wait(30 if responsive else 0):
+            print("RimWorld did not close " + ("within 30 s" if responsive else "(its runner session stopped responding)")
+                  + "; stopping it.", flush=True)
+            process.kill()
+        if process.alive():
+            raise RuntimeError("runner did not close; DevTests remains installed")
         clear_session(config)
     finally:
         process.close()
@@ -1071,12 +1082,13 @@ def unrelated_games(entries):
 
 
 def own_game_open(config):
+    """The pid of this mod's open test game, checked against its creation time, or None."""
     with registry_lock():
         entries = read_registry()
         adopt_session(config, entries)
         write_registry(entries)
         entry = own_entry(config, entries)
-        return bool(entry and entry.get("pid"))
+        return entry.get("pid") if entry else None
 
 
 def describe_game(entry):

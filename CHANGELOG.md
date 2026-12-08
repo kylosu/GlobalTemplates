@@ -2,6 +2,12 @@
 
 <!-- Agent read route: read only the newest relevant release; locate older versions by searching `^## ` headings. -->
 
+## 2026-12-08
+
+### Fixed
+
+- RimWorld Dev Tests `close-session` now closes the mod's game when it isn't idle. It used to refuse a game stuck loading, left with a colony open or no longer responding, and a game that went briefly busy dropped the close request, so RimWorld stayed open. It now stops a game still running 30 s after the request. It still leaves a `--keep-open` or `--record` game for you to close. Each mod's game accepts every close request once its DevTests DLL is next rebuilt.
+
 ## 2026-12-04
 
 ### Changed
