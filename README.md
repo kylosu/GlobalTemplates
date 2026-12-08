@@ -36,10 +36,17 @@ https://raw.githubusercontent.com/kylosu/GlobalTemplates/main/
 - `Steam/preview-workshop.py` renders a `steam-description.md` file to a local HTML preview. It needs Python 3.9 or newer.
 - `Git/matt-pocock-workflow.md` shows which engineering skill to use for each kind of work.
 - `tools/rimworld-dev-tests` is a shared C# runner and Python launcher for in-game RimWorld mod tests. Start with its `AGENTS.md`.
+- `tools/timberborn-dev-tests` is the same kind of runner and launcher for in-game Timberborn mod tests. Start with its `AGENTS.md`.
+- `tools/dev-tests-core` holds the launcher code both test harnesses share. A game's launcher imports it; you don't run it directly.
+- `tools/rimworld-textures` extracts vanilla RimWorld 1.7 textures from the game's files to PNG, for reference art and Workshop images. It needs Pillow, zstandard and the .NET SDK.
 - `tools/rimworld-mask-editor` is a mask painter, artwork gallery and recipe exporter for RimWorld mods. Start with its `README.md`.
 - `tools/rimworld-translate` checks, extracts, exports and imports RimWorld mod translations; the `rimworld-translate` skill drives it.
 - `tools/contact-sheet` renders before-and-after sheets of artwork for sharing; the `contact-sheet` skill drives it.
 - `tools/clip-compare` joins video clips into a labelled before-and-after video for sharing; the `clip-compare` skill drives it.
+- `tools/copy-lint/copy_lint.py` fails on em dashes and the banned words listed in `writing-copy.md`. With `--staged` it checks only added lines, so it works as a pre-commit hook.
+- `tools/tickets/tickets.py` prints one line per Markdown ticket under a repo's `.scratch/` folder, so an agent can see what is open without reading every ticket.
+- `tools/hooks/ffmpeg-yuv420p.py` is a Claude Code hook that refuses a libx264 ffmpeg command without `-pix_fmt yuv420p`. Its header shows how to wire it into `~/.claude/settings.json`.
+- `mods/ctx` is a Claude Code mod that shows the session's context tokens in the status line with a green, orange or red dot.
 - The `unslop` skill removes AI writing patterns from reader-facing prose, then checks that no name, number, command or link changed.
 - The `devlog-post` skill turns a `DEVLOG.md` entry into a Discord post, using the two tools above for its image or clip.
 - The `discord-search` skill searches a Discord channel for answers to one development question, reading it through your signed-in browser.
