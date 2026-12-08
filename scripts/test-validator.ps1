@@ -266,11 +266,11 @@ Test-InvalidFixture -Name 'prohibited script' -ExpectedError 'embedded scripts a
     }
 }
 
-Test-InvalidFixture -Name 'missing required How to Use guidance' -ExpectedError 'missing required How to Use guidance' -Mutation {
+Test-InvalidFixture -Name 'missing required topic section guidance' -ExpectedError 'missing required topic section guidance' -Mutation {
     param($fixtureRoot)
     Set-FixtureContent -FixtureRoot $fixtureRoot -RelativePath 'Steam/steam-description-template.md' -Transform {
         param($content)
-        $content.Replace('### How to Use', '### Usage Notes')
+        $content.Replace('### Topic sections', '### Usage Notes')
     }
 }
 
@@ -282,19 +282,19 @@ Test-InvalidFixture -Name 'missing fork difference guidance' -ExpectedError 'mis
     }
 }
 
-Test-InvalidFixture -Name 'fork history before How to Use' -ExpectedError 'reader-first Steam section order is invalid' -Mutation {
+Test-InvalidFixture -Name 'fork history before topic sections' -ExpectedError 'reader-first Steam section order is invalid' -Mutation {
     param($fixtureRoot)
     Set-FixtureContent -FixtureRoot $fixtureRoot -RelativePath 'Steam/steam-description-template.md' -Transform {
         param($content)
-        $content.Replace('3. How to Use', '3. Fork History, required for forks').Replace('7. Fork History, required for forks', '7. How to Use')
+        $content.Replace('2. Topic sections', '2. Fork history, required for forks').Replace('5. Fork history, required for forks', '5. Topic sections')
     }
 }
 
-Test-InvalidFixture -Name 'dependencies before How to Use' -ExpectedError 'reader-first Steam section order is invalid' -Mutation {
+Test-InvalidFixture -Name 'requirements before topic sections' -ExpectedError 'reader-first Steam section order is invalid' -Mutation {
     param($fixtureRoot)
     Set-FixtureContent -FixtureRoot $fixtureRoot -RelativePath 'Steam/steam-description-template.md' -Transform {
         param($content)
-        $content.Replace('3. How to Use', '3. Requirements and Dependencies, when applicable').Replace('5. Requirements and Dependencies, when applicable', '5. How to Use')
+        $content.Replace('2. Topic sections', '2. Requirements and compatibility, when applicable').Replace('4. Requirements and compatibility, when applicable', '4. Topic sections')
     }
 }
 
@@ -302,15 +302,15 @@ Test-InvalidFixture -Name 'missing Links-last guidance' -ExpectedError 'missing 
     param($fixtureRoot)
     Set-FixtureContent -FixtureRoot $fixtureRoot -RelativePath 'Steam/steam-description-template.md' -Transform {
         param($content)
-        $content.Replace('11. Links, when present', '11. Links').Replace('Links must be the final section.', 'Links belong near the end.')
+        $content.Replace('8. Links, when present', '8. Links').Replace('Links must be the final section.', 'Links belong near the end.')
     }
 }
 
-Test-InvalidFixture -Name 'Links before license' -ExpectedError 'reader-first Steam section order is invalid' -Mutation {
+Test-InvalidFixture -Name 'Links before credits and license' -ExpectedError 'reader-first Steam section order is invalid' -Mutation {
     param($fixtureRoot)
     Set-FixtureContent -FixtureRoot $fixtureRoot -RelativePath 'Steam/steam-description-template.md' -Transform {
         param($content)
-        $content.Replace('9. License', '9. TEMP SECTION').Replace('11. Links, when present', '11. License').Replace('9. TEMP SECTION', '9. Links, when present')
+        $content.Replace('6. Credits and license', '6. TEMP SECTION').Replace('8. Links, when present', '8. Credits and license').Replace('6. TEMP SECTION', '6. Links, when present')
     }
 }
 
@@ -318,7 +318,7 @@ Test-InvalidFixture -Name 'missing player-facing order' -ExpectedError 'reader-f
     param($fixtureRoot)
     Set-FixtureContent -FixtureRoot $fixtureRoot -RelativePath 'Steam/steam-description-template.md' -Transform {
         param($content)
-        $content.Replace('2. Features', '2. Overview')
+        $content.Replace('2. Topic sections', '2. Overview')
     }
 }
 
