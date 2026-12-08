@@ -18,6 +18,12 @@
 
 - RimWorld work targets 1.7 only, now that 1.7 is the public release. New mods declare 1.7 alone, and the About.xml template's example does too. Mods that already ship 1.6 keep it, but get no more 1.6 fixes, compatibility code or test runs.
 
+## 2026-12-03
+
+### Added
+
+- Added `tools/rimworld-textures`, which extracts vanilla RimWorld 1.7 textures from the game's `Assets.zip` to PNG for reference art and Workshop images. The game stores them zstd-compressed in a split DDS form that Pillow and Python's `zipfile` can't read, so the tool rebuilds each one with the game's own code.
+
 ## 2026-12-02
 
 ### Fixed

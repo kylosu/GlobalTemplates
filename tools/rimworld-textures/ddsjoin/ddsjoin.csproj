@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Rejoins RimWorld 1.7 .dds.split textures through the game's own Waylith DdsFile.TryJoin. Named RimWorld.dll so the
+       game's RimWorld.exe host runs it on the game's own .NET runtime; extract.py stages that. Built output stays local. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>RimWorld</AssemblyName>
+    <UseAppHost>false</UseAppHost>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BaseIntermediateOutputPath>$(LOCALAPPDATA)\RimWorldTextures\obj\</BaseIntermediateOutputPath>
+    <OutputPath>$(LOCALAPPDATA)\RimWorldTextures\ddsjoin\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+</Project>

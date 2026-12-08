@@ -20,6 +20,7 @@ Minimized is a separate path: frames, `OnUpdate` and mod per-frame hooks still r
 ## Content loading
 
 - **Load-folder shadowing:** `Verse.DirectXmlLoader.XmlAssetsInModFolder` computes a path relative to each selected content folder and calls `Dictionary.TryAdd`. For matching relative Defs paths across load folders, the first file wins, rather than merging both files.
+- **Vanilla textures in the game files (1.7, checked 2026-12-03):** the install has no loose textures. `Assets.zip` in the game folder holds each one as `Resources/Textures/<texPath>.png.dds.split` or `.psd.dds.split`, compressed with zstd (zip method 93), which Python's `zipfile` can't open. The payload is a DX10 DDS, usually BC7, with its endpoint and index bytes stored apart, so Pillow decodes it as noise. The game's own `Waylith.Graphics.Textures.DdsFile.TryJoin` in `Waylith.dll` rebuilds the plain DDS. [`tools/rimworld-textures/extract.py`](../../rimworld-textures/README.md) does all three steps: `python tools/rimworld-textures/extract.py <texPath> --out <folder>`. Older extractors that look for plain `.png.dds` entries find nothing.
 
 ## Pawns, beds and rooms
 
