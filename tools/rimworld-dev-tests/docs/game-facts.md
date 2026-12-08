@@ -33,6 +33,14 @@ Minimized is a separate path: frames, `OnUpdate` and mod per-frame hooks still r
 - **Meditation:** `RimWorld.JobDriver_Meditate.MeditationTick` calls `JoyUtility.JoyTickCheckEnd` with `GoToNextToil`; full joy advances the meditation job out of its meditation toil. Holding psyfocus alone does not keep a pawn meditating.
 - **Apparel optimizer storage gate:** `RimWorld.JobGiver_OptimizeApparel.TryGiveJob` returns null while `TicksGame < mindState.nextApparelOptimizeTick`; `Pawn_MindState.Notify_OutfitChanged` sets that tick to now. Among map apparel it only considers things the policy filter allows that are `StoreUtility.IsInAnyStorage`, not forbidden and not burning. Apparel loose on the ground is never picked, even by a naked pawn, so put test apparel in a stockpile. Observed in game as well as in IL.
 
+## Gear wear, mass and stagger
+
+Verified 2026-12-05 against RimWorld 1.7.5028 rev893 by decompiling `Assembly-CSharp.dll` and reading Core's weapon XML. These decide which gear effects are worth anything.
+
+- **Wear:** nothing calls `TakeDamage` on an equipped weapon, so weapons lose hit points only while they lie on a map, to deterioration, fire and explosions. Worn apparel is worn down by hits: `RimWorld.ArmorUtility.ApplyArmor` deals a quarter of the incoming damage to each apparel piece whose armour is checked.
+- **Mass:** `RimWorld.MassUtility.GearMass` sums worn apparel and equipment. It feeds caravan and transport loads (`CollectionsMassCalculator`) and the pawn's free carrying space (`MassUtility.FreeSpace`, `IsOverEncumbered`). No stat reads encumbrance, so mass never slows a pawn.
+- **Stagger:** `Verse.StaggerHandler.StaggerFor(ticks, moveSpeedFactor = 0.17)` keeps the longer of the current and new stagger, scaled by `StaggerDurationFactor`. Vanilla calls it for 95 ticks on a melee hit (`Verb_MeleeAttack.TryCastShot`), a wounding explosion (`DamageWorker.ExplosionDamageThing`) and a bullet whose `stoppingPower` is at least the target's `BodySize` (`StaggerHandler.Notify_BulletImpact`; the default stopping power is 0.5). Core's revolver, LMG and recurve arrow have 1, the bolt-action and sniper rifles and great bow arrow 1.5, the pilum 2.5, and the shotgun and thump cannon 3, so all of these stagger a human. The autopistol, assault rifle and other default bullets don't.
+
 ## Buildings
 
 - **Cooler sides:** `RimWorld.Building_Cooler.TickRare` cools the room at `Position + IntVec3.South.RotatedBy(Rotation)` and pushes heat to the `North` side. A cooler cools the side opposite its facing: in a room's south wall it faces south.
