@@ -4,6 +4,10 @@
 
 ## 2026-12-08
 
+### Added
+
+- A Claude Code PreToolUse hook, `tools/hooks/ffmpeg-yuv420p.py`, refuses a Bash or PowerShell ffmpeg command that encodes with libx264 without `-pix_fmt yuv420p` or a `format=yuv420p` filter. Agents still produced 4:4:4 videos despite the written rule. It is wired in `~/.claude/settings.json` and doesn't see ffmpeg run from inside scripts.
+
 ### Fixed
 
 - RimWorld Dev Tests `close-session` now closes the mod's game when it isn't idle. It used to refuse a game stuck loading, left with a colony open or no longer responding, and a game that went briefly busy dropped the close request, so RimWorld stayed open. It now stops a game still running 30 s after the request. It still leaves a `--keep-open` or `--record` game for you to close. Each mod's game accepts every close request once its DevTests DLL is next rebuilt.
