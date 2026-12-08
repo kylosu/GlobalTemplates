@@ -22,11 +22,13 @@ Before a first build or run, set the machine's game paths as its README's "Local
 
 ## Translatable by default
 
-A new mod ships English only but keeps every player-facing text translatable, so others can publish translation mods without code changes. Def XML is translatable as written; the rules cover C#.
+Ship every mod with English, Simplified Chinese and Russian player-facing text. Def XML is translatable as written. Use the rules below for C#.
 
 - With the first C# file, add `translation.json` with a per-mod `keyPrefix` (such as `MyMod_`) and `"hardcodedCheck": true`, and put English text in `Languages/English/Keyed/<Mod>.xml`. Every Keyed key starts with the prefix, because Keyed keys are global across mods.
 - Player-facing text, including settings labels, tooltips, letters and messages, goes through `"Key".Translate()`. Use one key per whole sentence, with `{0}` slots or `pawn.Named("PAWN")` for values; never join translated fragments.
 - Developer-only text (dev-mode gizmos, `Log.*` messages, config errors) stays English and is marked `// not translated`.
 - The mod's build or commit hook runs `python <templates-root>/tools/rimworld-translate/rwtranslate.py --mod "<mod root>" check` (see the [tool README](../../tools/rimworld-translate/README.md)) and fails on a hardcoded English literal.
+
+- Before publishing a mod or update, set `translation.json` languages to include `ChineseSimplified` and `Russian`. Use the `rimworld-translate` skill to bring both to zero untranslated and zero outdated strings, confirm with `rwtranslate.py status` and `check`, and verify the release package includes both language folders.
 
 The [localisation facts](../../tools/rimworld-translate/docs/localisation.md) cover when `Translate()` is safe to call and the `TaggedString` conditional pitfall. Existing mods adopt these rules when next worked on, through step 2 of the `rimworld-translate` skill.
