@@ -499,7 +499,7 @@ Compare-TemplateSets -DocumentName 'README.md public copy' -Expected $expectedPu
 Test-RepositoryMarkdownLinks -Path $readmePath
 Test-RepositoryMarkdownLinks -Path $agentsPath
 
-foreach ($supportingFile in @('Git/matt-pocock-workflow.md', 'Steam/workshop-page-guide.md', 'Steam/preview-workshop.py')) {
+foreach ($supportingFile in @('Git/matt-pocock-workflow.md', 'Steam/workshop-page-guide.md', 'Steam/preview-workshop.py', 'Steam/workshop-thumbnail.py')) {
     $supportingPath = Join-Path $resolvedRoot $supportingFile
     if (-not (Test-Path -LiteralPath $supportingPath -PathType Leaf)) {
         Add-ValidationError -Location $supportingFile -Message 'supporting file is missing'

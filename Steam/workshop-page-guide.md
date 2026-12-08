@@ -71,7 +71,33 @@ The original preview used a **636-pixel content column**. Treat that as a review
 
 On that project, the font needed a plain lowercase `o` in place of its decorative capital `O`, plus a fallback font for `%`. Check glyph coverage before composing labels. Keep font and sprite extraction prerequisites explicit; the existing renderers depend on a local game archive, Pillow, zstandard and a local font. Do not distribute extracted game assets or fonts without checking their terms.
 
-Done: inspect every panel at preview width; labels fit, numbers match the current mod and the panel communicates its intended relationship.
+### The preview image
+
+Every mod's preview uses one house format so the set is recognisable in the Workshop. A browser sees the preview on a 16:9 tile about 215 pixels wide, with the mod's name already printed in text below it, so the image has to show what the mod does at that size.
+
+- **Before and after is the default.** The left half is a real in-game capture without the mod and the right half is the same view with it, joined by an arrow. Use a matched pair: the same pawn, room or screen, the same zoom, one visible difference. Crop close enough that the subject fills about half of each panel.
+- **A mod that adds new things** still gets the pair when it replaces something the player does today. Show the vanilla way on the left, such as a room of shelves, and the mod's way on the right, such as one cellar holding the same goods.
+- **A single full-bleed capture** replaces the pair only when there is no vanilla way to show, such as a new animal or a new activity. Pick the one thing that stands for the mod and capture it in use: a pawn doing the new job, the new building lit and working. Shoot it for the preview at close zoom, so the subject is at least half the frame's height. A frame taken from a gameplay clip, a lineup of every item and a diagram all fail on a tile.
+- **The title lockup is fixed.** The game's font, cream with a thick dark outline and a hard offset shadow, across the bottom. A long title breaks into two lines with the second in the mod's accent colour. A game-version flag sits in the top-right corner.
+- **Nothing else goes on it.** No tagline, feature list, author name, logo, slash-separated strip or flat dark panel. A row of small sprites and a shrunken UI screenshot both turn to noise on a tile.
+- **Size:** 1280 × 720 PNG under 1 MB. For RimWorld this is `About/Preview.png`, which the game's mod list shows too.
+
+`workshop-thumbnail.py`, beside this guide, composes the format with Pillow from the captures, a title and the font, so mods do not each rebuild it:
+
+```text
+python Steam/workshop-thumbnail.py --title "My Mod" --font <RimWordFont.ttf> --lowercase-o --before vanilla.png --after modded.png --before-crop 1060,445,540,608 --after-crop 1060,445,540,608 --version 1.6 --output ../MyMod/About/Preview.png --tile ../MyMod/artifacts/preview-tile.png
+```
+
+Pass `--hero` in place of `--before` and `--after` for the single-capture form, and `--accent` for the mod's colour. `--tile` writes the browse-tile size; judge the image from that file, not the full-size one. Capture the pair with the mod's own test harness or showcase scene and keep the command in the mod's scripts.
+
+### The gallery
+
+- Open with the before and after, or a short clip of the mod working, so the first item shows why to install it.
+- Fill the rest with real in-game captures, each showing one thing. Add a caption only as one short sentence on or beside the capture, set in the same lockup style as the preview.
+- Keep a diagram for numbers a capture cannot show, such as a curve or a wealth comparison. Text that explains a feature belongs in the description, where it can be selected and translated.
+- Aim for three to eight items. Leave out settings screenshots unless the settings are the feature: the settings window image belongs in the description's Settings section.
+
+Done: inspect every panel at preview width and the preview at tile size; labels fit, numbers match the current mod, each image communicates its intended relationship, and the preview shows what the mod does without its title.
 
 ## 5. Host and preview
 

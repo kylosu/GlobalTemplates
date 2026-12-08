@@ -32,6 +32,7 @@ https://raw.githubusercontent.com/kylosu/GlobalTemplates/main/
 - [RimWorld artwork guide](Steam/rimworld/rimworld-art-guide.md) covers sprites, directions, masks and native rendering.
 - [Timberborn agent read route](Steam/timberborn/agent-guide.md) covers starting code and data mods, publishing, and the [game facts](Steam/timberborn/game-facts.md) checked against the installed game.
 - `Steam/workshop-page-guide.md` explains how to build an illustrated Workshop page.
+- `Steam/workshop-thumbnail.py` composes a Workshop preview image in the house format from in-game captures and a title. It needs Pillow.
 - `Steam/preview-workshop.py` renders a `steam-description.md` file to a local HTML preview. It needs Python 3.9 or newer.
 - `Git/matt-pocock-workflow.md` shows which engineering skill to use for each kind of work.
 - `tools/rimworld-dev-tests` is a shared C# runner and Python launcher for in-game RimWorld mod tests. Start with its `AGENTS.md`.
