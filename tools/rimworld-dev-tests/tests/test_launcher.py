@@ -62,6 +62,17 @@ class ModSetTest(TempCase):
         index = {"lib": mod("lib"), "author.example": mod("author.example", dependencies=[["lib"]])}
         self.assertEqual(rimtest.mod_problems(config, ["lib_steam", "author.example"], index), [])
 
+    def test_added_mod_goes_before_load_them_last_tail(self):
+        self.assertEqual(rimtest.tail_start(["a", "b", "late.one", "late.two_steam"], {"late.one", "late.two"}), 2)
+        self.assertEqual(rimtest.tail_start(["a", "b"], {"late.one"}), 2)
+
+    def test_steam_copy_uses_its_own_load_order(self):
+        # The local dev copy gained a load-after the active Workshop copy lacks.
+        config = make_config(self.root)
+        index = {"author.example": mod("author.example"), "dev": mod("dev", load_after=["late"]),
+                 "dev_steam": mod("dev"), "late": mod("late")}
+        self.assertEqual(rimtest.mod_problems(config, ["dev_steam", "late", "author.example"], index), [])
+
 
 class ManifestTest(TempCase):
     def test_skips_pdb_developer_dlls_and_configured_exclusions(self):

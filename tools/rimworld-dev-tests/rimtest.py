@@ -251,13 +251,18 @@ def read_about(folder):
 
 
 def mod_index():
-    """Installed mods by packageId. Core/DLC first, then local Mods (the mod under test), then Workshop copies."""
+    """Installed mods by packageId. Core/DLC first, then local Mods (the mod under test), then Workshop copies. A Workshop
+    copy that duplicates a local mod is the game's <id>_steam, and its own About.xml governs its order."""
     index = {}
     for base in (GAME_DIR / "Data", GAME_DIR / "Mods", WORKSHOP_DIR):
         for folder in sorted(base.iterdir()) if base.is_dir() else []:
             info = read_about(folder)
-            if info and info.package_id not in index:
+            if not info:
+                continue
+            if info.package_id not in index:
                 index[info.package_id] = info
+            elif base == WORKSHOP_DIR:
+                index.setdefault(info.package_id + "_steam", info)
     return index
 
 
@@ -290,6 +295,31 @@ class ModSelection:
         return {"set": self.name, "mods": self.mods, "settings": settings}
 
 
+def load_them_last_ids():
+    """Ids Load Them Last (ferny.LoadThemLast) moves to the end of the list. When they are not last it rewrites the
+    ModsConfig and restarts the game, which a test run cannot survive."""
+    pinned = set()
+    for base in (GAME_DIR / "Mods", WORKSHOP_DIR):
+        for folder in sorted(base.iterdir()) if base.is_dir() else []:
+            info = read_about(folder)
+            if not info or info.package_id != "ferny.loadthemlast":
+                continue
+            for settings in folder.glob("*/Settings.xml"):
+                try:
+                    pinned.update(_ids(ET.parse(settings).getroot().find("loadLast")))
+                except (OSError, ET.ParseError):
+                    pass
+    return pinned
+
+
+def tail_start(mods, pinned):
+    """Where an added mod goes: before the trailing run of pinned ids, so the list stays in the order they demand."""
+    i = len(mods)
+    while i > 0 and mods[i - 1].removesuffix("_steam") in pinned:
+        i -= 1
+    return i
+
+
 def select_mods(config, batch, override=None):
     if DEFAULT_SET not in config.mod_sets:
         raise RuntimeError('devtests.json needs "modSets" with a "default" set; the runner no longer uses the player\'s mod list')
@@ -300,7 +330,7 @@ def select_mods(config, batch, override=None):
     if name == FULL_SET:
         mods = active_mods(USER_MODS_CONFIG)
         if config.package_id not in mods:
-            mods.append(config.package_id)
+            mods.insert(tail_start(mods, load_them_last_ids()), config.package_id)
         return ModSelection(FULL_SET, mods, [SAVE_DATA / "Config"])
     if name is None:
         # Sets no batch maps to (optional integrations) are --mods variants, not run-all needs.
@@ -326,7 +356,7 @@ def mod_problems(config, mods, index, order_notes=None):
         if package_id in position:
             problems.append(f"{package_id} is listed twice")
         position.setdefault(package_id, i)
-    # Earlier game versions list a Workshop copy that duplicates a local mod as <id>_steam (not rechecked on 1.7). It is
+    # The game lists a Workshop copy that duplicates a local mod as <id>_steam (still so on 1.7.5031). It is
     # the same mod for installation, dependencies and order.
     listed = list(position)
     for package_id in listed:
