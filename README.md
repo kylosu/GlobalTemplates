@@ -66,7 +66,7 @@ Clone this repository anywhere. Below, `<templates-root>` means that folder.
    ~~~
 
    Repeat for `unslop`, `review-mod`, `rimworld-translate`, `contact-sheet`, `clip-compare`, `devlog-post` and `discord-search`, and for the Codex folder. Optional `agents/openai.yaml` files are Codex metadata; other agents use `SKILL.md` alone. See [skill lookup](skill-lookup.md) for discovery and fallback rules.
-3. **Install the engineering skills** (optional). `AGENTS.md` routes planning and implementation to the Matt Pocock skills, verified at v1.3.1; see [the workflow guide](Git/matt-pocock-workflow.md). Install that version for each agent you use. Without them, agents do the same work directly.
+3. **Install the engineering skills** (optional). `AGENTS.md` routes planning and implementation to the Matt Pocock skills, verified at v1.3.2; see [the workflow guide](Git/matt-pocock-workflow.md). Install that version for each agent you use. Without them, agents do the same work directly.
 4. **Name your author profile** (optional). See [Author details](#author-details).
 5. **Set local game paths** for the RimWorld test harness, if you use it. See its README's "Local paths".
 
