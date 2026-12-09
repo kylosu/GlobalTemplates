@@ -46,6 +46,8 @@ public static class TestRunner
     internal const string InactiveReason = "developer tests are inactive in this game: start it with the test launcher, or run install-dev";
     public static Progress LastReport { get; private set; }
     public static string LastRunDir { get; private set; }
+    // The evidence directory of the run in progress, or null between runs.
+    public static string ActiveRunDir => File.Exists(ActivePointer) ? File.ReadAllText(ActivePointer) : null;
 
     public static IReadOnlyList<string> BatchIds => Batches.All.Keys.ToList();
 

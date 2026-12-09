@@ -1,9 +1,11 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
+using UnityEngine;
 using Verse;
 
 namespace RimWorldDevTests;
@@ -96,6 +98,16 @@ public class PerfBatch : Batch
                 yield break;
             }
             Report(perf, dubs.Collect(production, entries), dubs.RootAverage(entries));
+
+            // A picture of the Dubs window as players see it, for before/after comparisons. Waiting in frames lets the
+            // window refresh its rows (twice a second by default) without ticking past the measured window.
+            dubs.ShowTotalCalls();
+            yield return Wait.Frames(90);
+            string shot = Path.Combine(TestRunner.ActiveRunDir ?? TestRunner.EvidenceRoot, "perf-dubs.png");
+            ScreenCapture.CaptureScreenshot(shot);
+            for (int i = 0; i < 150 && !(File.Exists(shot) && new FileInfo(shot).Length > 0); i++) yield return Wait.Frames(2);
+            if (File.Exists(shot)) perf.Evidence("Dubs window screenshot: " + shot);
+            else perf.Observe("screenshotMissing", shot);
         }
         finally
         {
@@ -194,6 +206,23 @@ internal class DubsApi
     }
 
     public void ResetProfilers() => Call(guiController, "ResetProfilers");
+
+    // Turns on the log panel's Total Calls column (SortBy.Calls), which is off by default. Optional: a Dubs version
+    // without these members just keeps its own columns.
+    public void ShowTotalCalls()
+    {
+        var panel = AccessTools.TypeByName("Analyzer.Profiling.Panel_Logs");
+        var field = panel == null ? null : AccessTools.Field(panel, "columns");
+        if (field == null) return;
+        if (field.GetValue(null) == null) AccessTools.Method(panel, "Initialise")?.Invoke(null, null);
+        if (!(field.GetValue(null) is IList columns)) return;
+        foreach (var column in columns)
+        {
+            var type = column.GetType();
+            if (AccessTools.Field(type, "sortBy")?.GetValue(column)?.ToString() == "Calls")
+                AccessTools.Field(type, "active")?.SetValue(column, true);
+        }
+    }
 
     public double? RootAverage(int entries) =>
         AccessTools.Method(profileController, "CollectRootAverage") is { } m ? Convert.ToDouble(m.Invoke(null, new object[] { entries })) : null;

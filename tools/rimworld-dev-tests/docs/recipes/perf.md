@@ -27,7 +27,7 @@ Then run `python tools/mymod_test.py run perf --mods perf`. Keep the set out of 
 2. Runs the settings hook `PerfSetup(ctx)`. Override it to place the mod's content and start its normal work; the default measures a bare quickstart colony, where many mods cost nothing.
 3. Opens the Dubs window, adds a Tick-category entry, and patches every method in the production DLL synchronously. The harness and dev DLLs are never profiled.
 4. Warms up 300 ticks, resets the profilers, then measures 1800 ticks. Dubs keeps 2000 entries per profiler, so every measured tick is in the average.
-5. Reports, closes the window and runs Dubs's cleanup, which unpatches everything.
+5. Reports, turns on the Total Calls column, saves a screenshot of the Dubs window as `perf-dubs.png` in the run's evidence folder, then closes the window and runs Dubs's cleanup, which unpatches everything. Total Calls counts over the samples the window shows, which varies between runs; compare runs by Calls (per tick) instead.
 
 Observations in `perf.mod-tick`:
 
