@@ -28,6 +28,11 @@ Then run `python tools/mymod_test.py run perf --mods perf`. Keep the set out of 
 3. Opens the Dubs window, adds a Tick-category entry, and patches every method in the production DLL synchronously. The harness and dev DLLs are never profiled.
 4. Warms up 300 ticks, resets the profilers, then measures 1800 ticks. Dubs keeps 2000 entries per profiler, so every measured tick is in the average.
 5. Reports, turns on the Total Calls column, saves a screenshot of the Dubs window as `perf-dubs.png` in the run's evidence folder, then closes the window and runs Dubs's cleanup, which unpatches everything. Total Calls counts over the samples the window shows, which varies between runs; compare runs by Calls (per tick) instead.
+6. Patches the assembly again under an Update-category entry, the per-frame "Frame update (Root_Play.Update)" view a player gets from Modder, runs 8 real seconds at 15x speed, and saves `perf-dubs-update.png`. Use it to set a run beside a player's screenshot. It is evidence only; a failure is observed and does not change the result.
+
+Both screenshots need a rendering game: with the display off or the session locked, the 1.7 engine draws nothing and no file is written (`screenshotMissing`). Keep the display awake for the run.
+
+A second `perf` run in the same reused session can record a few extra ticks (1802 to 1812 of 1800) and skip with "profiling was paused or not attached". Seen on 2026-12-09 with and without the Update-view step. Run `perf` in a fresh session (`close-session` first) until this is fixed.
 
 Observations in `perf.mod-tick`:
 

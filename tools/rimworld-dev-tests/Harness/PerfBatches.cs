@@ -24,6 +24,8 @@ public class PerfBatch : Batch
     public const int MeasuredTicks = 1800;
     private const int TopMethods = 10;
     internal const int CleanupFrameLimit = 600;
+    // The Update-view screenshot: real seconds of play at this many times normal speed (15 is about the game's superfast).
+    private const double UpdateViewSeconds = 8, UpdateViewSpeed = 15;
 
     public override string Id => "perf";
     public override int SegmentCount => 1;
@@ -108,6 +110,33 @@ public class PerfBatch : Batch
             for (int i = 0; i < 150 && !(File.Exists(shot) && new FileInfo(shot).Length > 0); i++) yield return Wait.Frames(2);
             if (File.Exists(shot)) perf.Evidence("Dubs window screenshot: " + shot);
             else perf.Observe("screenshotMissing", shot);
+
+            // The same assembly in Dubs's Update category (per frame, Root_Play.Update), the view a player gets from Modder >
+            // patch assembly, so a run can be set beside a player's screenshot. The runner ticks inside Root.Update, so ticks
+            // count toward the frame. Evidence only: a failure here is observed and does not change the result.
+            Find.WindowStack.TryRemove(window, doCloseSound: false);
+            window = null;
+            dubs.Cleanup();
+            foreach (var wait in dubs.WaitForCleanup()) yield return wait;
+            if (dubs.CleaningUp) perf.Observe("updateViewSkipped", "Dubs did not finish cleaning up after the Tick view");
+            else
+            {
+                window = dubs.OpenWindow();
+                dubs.DisableThreadedPatching = true;
+                dubs.PatchAssembly(entryName + "-update", production, "Update");
+                dubs.DisableThreadedPatching = threaded;
+                yield return Wait.Seconds(3, simulate: true, UpdateViewSpeed);
+                dubs.ResetProfilers();
+                dubs.ShowTotalCalls();
+                yield return Wait.Seconds(UpdateViewSeconds, simulate: true, UpdateViewSpeed);
+                string updateShot = Path.Combine(TestRunner.ActiveRunDir ?? TestRunner.EvidenceRoot, "perf-dubs-update.png");
+                ScreenCapture.CaptureScreenshot(updateShot);
+                // Keep the game running while the capture is written, so the rows don't average in paused frames.
+                yield return Wait.Seconds(1, simulate: true, UpdateViewSpeed);
+                for (int i = 0; i < 150 && !(File.Exists(updateShot) && new FileInfo(updateShot).Length > 0); i++) yield return Wait.Frames(2);
+                if (File.Exists(updateShot)) perf.Evidence($"Dubs Update-view screenshot ({UpdateViewSpeed}x game speed): {updateShot}");
+                else perf.Observe("updateScreenshotMissing", updateShot);
+            }
         }
         finally
         {
@@ -198,9 +227,9 @@ internal class DubsApi
         return window;
     }
 
-    public void PatchAssembly(string entryName, Assembly assembly)
+    public void PatchAssembly(string entryName, Assembly assembly, string categoryName = "Tick")
     {
-        Call(guiController, "AddEntry", entryName, Enum.Parse(category, "Tick"));
+        Call(guiController, "AddEntry", entryName, Enum.Parse(category, categoryName));
         Call(guiController, "SwapToEntry", entryName);
         Call(utility, "PatchAssemblyFull", entryName, new List<Assembly> { assembly });
     }
